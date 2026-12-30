@@ -401,6 +401,34 @@ class RequestTest(TestCase):
                                         headers=headers,
                                         body=b'')
 
+    def test_get_quoted_path_resolves_traversal(self):
+        # Dot segments are resolved clamped at the proxy mount point,
+        # so a traversal can never escape the configured upstream
+        # subpath once the URL is joined (RFC 3986 section 5.2.4).
+        view = ProxyView()
+        self.assertEqual(view.get_quoted_path('foo/bar'), 'foo/bar')
+        self.assertEqual(view.get_quoted_path('foo/'), 'foo/')
+        self.assertEqual(view.get_quoted_path('a/../b'), 'b')
+        self.assertEqual(view.get_quoted_path('../../admin'), 'admin')
+        self.assertEqual(view.get_quoted_path('./x'), 'x')
+
+    def test_path_traversal_stays_within_subpath(self):
+        # A traversal such as ../../admin-secret must resolve within
+        # the exposed subpath, never above it.
+        options = {'path': 'test/../../secret', 'anonymous': True,
+                   'upstream': 'http://www.example.com/app/'}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/app/secret'
+        headers = {'Cookie': ''}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
     def test_set_custom_headers(self):
         request_headers = {'HTTP_DNT': 1}
         url = 'http://www.example.com'

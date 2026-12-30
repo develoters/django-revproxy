@@ -163,6 +163,22 @@ class ProxyView(View):
 
     def get_quoted_path(self, path):
         """Return quoted path to be used in proxied request"""
+        # Resolve dot segments (RFC 3986 section 5.2.4) clamped at the
+        # proxy mount point: urllib3 (and any upstream that normalizes
+        # paths) would resolve them on the joined URL, letting a
+        # traversal such as ``../../admin`` escape the configured
+        # upstream subpath.
+        segments = []
+        for segment in path.split('/'):
+            if segment == '.':
+                continue
+            if segment == '..':
+                if segments:
+                    segments.pop()
+                continue
+            segments.append(segment)
+        path = '/'.join(segments)
+
         if settings.REVPROXY["QUOTE_SPACES_AS_PLUS"]:
             return quote_plus(path.encode('utf8'), QUOTE_SAFE)
         else:

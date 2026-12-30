@@ -1,7 +1,11 @@
-0.14.1 (Unreleased)
-===================
+Unreleased
+==========
 
 * Preserve valueless query parameters (`?vue&lang.css`) instead of forwarding them as `vue=&lang.css=`. `?a` and `?a=` are now both forwarded as `a`, since they are indistinguishable once parsed. Fixes #198
+* Fixed a path traversal that let a request path containing dot
+  segments (``../``, including encoded forms) escape the configured
+  upstream subpath. Traversal segments are now resolved — clamped at
+  the proxy mount point — before the upstream URL is built.
 
 
 0.14.0 (2026-12-30)
