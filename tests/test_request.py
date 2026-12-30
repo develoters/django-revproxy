@@ -332,6 +332,75 @@ class RequestTest(TestCase):
                                         headers=headers,
                                         body=b'')
 
+    def test_remote_user_http_injection_anonymous(self):
+        # A client header with an embedded ``Http-`` (``Remote-Http-User``)
+        # must be forwarded under its own name, never as ``Remote-User``.
+        request_headers = {'HTTP_REMOTE_HTTP_USER': 'foo'}
+        options = {'path': 'test', 'anonymous': True,
+                   'headers': request_headers}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/test'
+        headers = {'Cookie': '', 'Remote-Http-User': 'foo'}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
+    def test_remote_user_http_injection_anonymous_add_remote_user(self):
+        request_headers = {'HTTP_REMOTE_HTTP_USER': 'foo'}
+        options = {'path': 'test', 'anonymous': True,
+                   'headers': request_headers, 'add_remote_user': True}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/test'
+        headers = {'Cookie': '', 'Remote-Http-User': 'foo'}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
+    def test_remote_user_http_injection_authenticated_add_remote_user(self):
+        request_headers = {'HTTP_REMOTE_HTTP_USER': 'foo'}
+        options = {'path': 'test', 'headers': request_headers,
+                   'add_remote_user': True}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/test'
+        headers = {'Cookie': '', 'Remote-Http-User': 'foo',
+                   'REMOTE_USER': 'jacob'}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
+    def test_host_spoofing_via_embedded_http(self):
+        # A client header with an embedded ``Http-`` (``Hohttp-St``) must
+        # be forwarded under its own name, never as ``Host``.
+        request_headers = {'HTTP_HOHTTP_ST': 'evil.example'}
+        options = {'path': 'test', 'anonymous': True,
+                   'headers': request_headers}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/test'
+        headers = {'Cookie': '', 'Hohttp-St': 'evil.example'}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
     def test_set_custom_headers(self):
         request_headers = {'HTTP_DNT': 1}
         url = 'http://www.example.com'

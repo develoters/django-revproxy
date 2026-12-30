@@ -1,6 +1,13 @@
 0.14.0 (Unreleased)
 ===================
 
+* Fixed a header spoofing vulnerability: outgoing header names are now
+  derived by removing only the leading ``HTTP_`` prefix, so a client can
+  no longer re-create the stripped ``Remote-User``, ``Host`` or
+  ``Accept-Encoding`` headers on the upstream request by embedding
+  ``Http-`` in a header name (e.g. the client's ``Remote-Http-User`` was
+  forwarded upstream as ``Remote-User``). Thanks to the reporter for the
+  responsible disclosure.
 * Switched to trusted publisher release process with Django Commons
 * Switched from Jazzband org to Django Commons
 * Require Python 3.11 or newer and Django 4.2 or newer.

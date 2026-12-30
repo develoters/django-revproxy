@@ -51,6 +51,38 @@ class UtilsTest(TestCase):
             {'Any-Thing-After-Http': 'value', 'User-Agent': 'useragent'},
         )
 
+    def test_normalize_request_headers_ignored_headers_not_recreated(self):
+        # A client must not be able to re-create a stripped header by
+        # embedding ``Http-`` in the middle of a header name: the client's
+        # ``Remote-Http-User`` (``HTTP_REMOTE_HTTP_USER``) must reach the
+        # upstream under its own name, never as ``Remote-User``, and the
+        # same applies to ``Host`` (``Hohttp-St``) and any other header
+        # dropped by IGNORE_HEADERS.
+        request = MagicMock(
+            META={
+                'HTTP_USER_AGENT': 'useragent',
+                'CONTENT_TYPE': 'text/html',
+                'HTTP_REMOTE_USER': 'spoof',
+                'HTTP_HOST': 'spoof.example',
+                'HTTP_ACCEPT_ENCODING': 'gzip',
+                'HTTP_HTTP_REMOTE_USER': 'spoof',
+                'HTTP_REMOTE_HTTP_USER': 'spoof',
+                'HTTP_HOHTTP_ST': 'spoof.example',
+                'HTTP_X_HTTP_USER': 'value',
+            },
+        )
+        normalized_headers = utils.normalize_request_headers(request)
+        self.assertEqual(
+            normalized_headers,
+            {
+                'User-Agent': 'useragent',
+                'Content-Type': 'text/html',
+                'Remote-Http-User': 'spoof',
+                'Hohttp-St': 'spoof.example',
+                'X-Http-User': 'value',
+            },
+        )
+
     def test_ignore_accept_encoding_header(self):
         self.assertFalse(utils.required_header('HTTP_ACCEPT_ENCODING'))
 

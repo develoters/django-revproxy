@@ -146,17 +146,30 @@ def set_response_headers(response, response_headers):
 
 
 def normalize_request_headers(request):
-    r"""Function used to transform header, replacing 'HTTP\_' to ''
-    and replace '_' to '-'
+    r"""Function used to transform header, removing the leading
+    'HTTP\_' prefix and replacing '_' by '-'
 
     :param request:  A HttpRequest that will be transformed
     :returns:        A dictionary with the normalized headers
     """
     norm_headers = {}
     for header, value in request.META.items():
-        if required_header(header):
-            norm_header = header.replace('HTTP_', '').title().replace('_', '-')
-            norm_headers[norm_header] = value
+        if not required_header(header):
+            continue
+
+        # Strip only the leading 'HTTP_' prefix. Using ``replace()``
+        # here would also remove embedded occurrences, so a client
+        # header like ``Remote-Http-User`` (``HTTP_REMOTE_HTTP_USER``)
+        # would be forwarded upstream as ``Remote-User``, re-creating
+        # a header that IGNORE_HEADERS strips on purpose.
+        name = header[5:] if header.startswith('HTTP_') else header
+
+        # Defense in depth: never let the derived name rebuild one
+        # of the headers dropped by IGNORE_HEADERS.
+        if 'HTTP_' + name in IGNORE_HEADERS:
+            continue
+
+        norm_headers[name.title().replace('_', '-')] = value
 
     return norm_headers
 
